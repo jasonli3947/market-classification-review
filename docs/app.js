@@ -125,6 +125,12 @@ function loadSettings() {
       `API key loaded from ${state.apiKeySource}.`,
       "Free plan mode syncs 4 symbols per minute to stay within 8 credits/min.",
     );
+  } else {
+    setNotice(
+      "",
+      "等待真实行情连接。",
+      "线上版第一次需要粘贴 Twelve Data key 并点击 Save；之后会保存在当前浏览器。页面不会加载模拟股票数据。",
+    );
   }
   scheduleRefresh();
 }
@@ -169,7 +175,11 @@ async function syncLiveData() {
   const localConfig = window.DMCR_LOCAL_CONFIG || {};
   state.apiKey = els.apiKey.value.trim() || localConfig.twelveDataApiKey || localStorage.getItem(STORAGE.apiKey) || "";
   if (!state.apiKey) {
-    setNotice("error", "缺少 API key。", "无法获取真实实时股票数据。");
+    setNotice(
+      "error",
+      "缺少 API key。",
+      "线上版无法读取你电脑里的 docs/local-config.js；请在输入框粘贴 key，点击 Save，再同步行情。",
+    );
     return;
   }
 

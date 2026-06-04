@@ -24,7 +24,7 @@
       <section class="control-band" aria-label="settings">
         <div class="field api-field">
           <label for="apiKey">Twelve Data API Key</label>
-          <input id="apiKey" type="password" autocomplete="off" placeholder="Local config or browser storage" />
+          <input id="apiKey" type="password" autocomplete="off" placeholder="Online: paste once and Save" />
         </div>
         <div class="field compact-field">
           <label for="benchmark">Benchmark</label>
@@ -62,7 +62,7 @@
 
       <section id="statusPanel" class="notice" role="status">
         <strong>等待真实行情连接。</strong>
-        <span>API key 可来自本地配置或当前浏览器。页面不会加载模拟股票数据。</span>
+        <span>线上版第一次需要粘贴 key 并保存到当前浏览器；本地开发版会读取 docs/local-config.js。</span>
       </section>
 
       <section id="todayView" class="view">
