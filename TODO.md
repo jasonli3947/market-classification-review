@@ -64,6 +64,20 @@ git -c safe.directory="C:/Users/byli3/Documents/Marketing Behavior Research" pus
 - Removed `.github/workflows/pages.yml` locally because the site no longer needs an Actions workflow.
 - Need to commit and push this cleanup change.
 
+## Final Deploy Update: 2026-06-04
+
+- Committed and pushed cleanup commit:
+  - `0d19563 Use docs folder for GitHub Pages`
+- Current remote branch:
+  - `master -> origin/master`
+- Live site is reachable:
+  - `https://jasonli3947.github.io/market-classification-review/`
+- Verified live resources:
+  - Home page returned HTTP `200`.
+  - `app.js` returned HTTP `200`.
+  - `styles.css` returned HTTP `200`.
+- The older failed GitHub Actions run can be ignored because deployment now uses branch source `master` + `/docs`, not Actions.
+
 ## What Has Been Done
 
 - Read the attached Phase 1 plan from `C:\Users\byli3\Downloads\Market Classification Review System.docx`.
