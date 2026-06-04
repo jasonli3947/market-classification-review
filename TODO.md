@@ -53,6 +53,17 @@ Last updated: 2026-06-03
 git -c safe.directory="C:/Users/byli3/Documents/Marketing Behavior Research" push -u origin master
 ```
 
+## Pages Publish Update: 2026-06-04
+
+- Push succeeded after Git Credential Manager/GitHub Desktop authentication became available:
+  - `master -> origin/master`
+- GitHub Actions created a `Deploy GitHub Pages` run, but it failed at `Configure Pages` because Pages had not yet been configured.
+- Switched to the simpler static-site setup:
+  - GitHub Pages source: `master` branch, `/docs` folder.
+  - Published URL: `https://jasonli3947.github.io/market-classification-review/`
+- Removed `.github/workflows/pages.yml` locally because the site no longer needs an Actions workflow.
+- Need to commit and push this cleanup change.
+
 ## What Has Been Done
 
 - Read the attached Phase 1 plan from `C:\Users\byli3\Downloads\Market Classification Review System.docx`.

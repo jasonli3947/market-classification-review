@@ -27,12 +27,13 @@ python -m http.server 8080 -d docs
 
 ## Deploy
 
-This repository includes a GitHub Pages workflow that publishes the `docs/` folder.
-After pushing to GitHub, enable Pages for GitHub Actions if it is not already enabled.
+This repository is configured to publish the `docs/` folder through GitHub Pages.
 
-The repository currently needs a GitHub remote before it can be deployed:
+Current Pages source:
 
-```bash
-git remote add origin https://github.com/<username>/<repo>.git
-git push -u origin master
-```
+- Branch: `master`
+- Folder: `/docs`
+
+Published site:
+
+- https://jasonli3947.github.io/market-classification-review/
