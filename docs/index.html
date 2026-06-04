@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Daily Market Classification Review" />
+    <title>Daily Market Classification Review</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <p class="kicker">PHASE 1 · MARKET CLASSIFICATION</p>
+        <h1>Daily Market Classification Review</h1>
+      </div>
+      <div class="source-strip" aria-label="data source">
+        <span id="marketState" class="pill muted">Market status</span>
+        <span id="syncState" class="pill">Not synced</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="control-band" aria-label="settings">
+        <div class="field api-field">
+          <label for="apiKey">Twelve Data API Key</label>
+          <input id="apiKey" type="password" autocomplete="off" placeholder="Stored only in this browser" />
+        </div>
+        <div class="field compact-field">
+          <label for="benchmark">Benchmark</label>
+          <select id="benchmark">
+            <option value="QQQ">QQQ</option>
+            <option value="SPY">SPY</option>
+          </select>
+        </div>
+        <div class="field compact-field">
+          <label for="refreshInterval">Refresh</label>
+          <select id="refreshInterval">
+            <option value="0">Manual</option>
+            <option value="60">60 sec</option>
+            <option value="180">3 min</option>
+            <option value="300">5 min</option>
+          </select>
+        </div>
+        <button id="saveSettings" class="button secondary" type="button">
+          <i data-lucide="key-round" aria-hidden="true"></i>
+          Save
+        </button>
+        <button id="refreshData" class="button primary" type="button">
+          <i data-lucide="refresh-cw" aria-hidden="true"></i>
+          Sync live data
+        </button>
+        <button id="clearKey" class="icon-button" type="button" title="Clear API key" aria-label="Clear API key">
+          <i data-lucide="trash-2" aria-hidden="true"></i>
+        </button>
+      </section>
+
+      <nav class="tabs" aria-label="views">
+        <button id="tabToday" class="tab active" type="button">Today</button>
+        <button id="tabHistory" class="tab" type="button">Review History</button>
+      </nav>
+
+      <section id="statusPanel" class="notice" role="status">
+        <strong>等待真实行情连接。</strong>
+        <span>输入 Twelve Data API key 后同步。页面不会加载模拟股票数据。</span>
+      </section>
+
+      <section id="todayView" class="view">
+        <section class="metrics-grid" aria-label="daily summary">
+          <div class="metric">
+            <span>As of</span>
+            <strong id="asOfDate">--</strong>
+          </div>
+          <div class="metric">
+            <span>Loaded</span>
+            <strong id="loadedCount">0 / 14</strong>
+          </div>
+          <div class="metric">
+            <span>Review Queue</span>
+            <strong id="queueCount">0</strong>
+          </div>
+          <div class="metric">
+            <span>Avg Relative 20D</span>
+            <strong id="avgRelative">--</strong>
+          </div>
+        </section>
+
+        <section class="chart-band" aria-label="selected symbol chart">
+          <div class="chart-header">
+            <div>
+              <span id="selectedTicker" class="ticker-chip">--</span>
+              <h2 id="selectedName">Live quote and 60D path</h2>
+            </div>
+            <div id="selectedPrice" class="price-block">--</div>
+          </div>
+          <canvas id="selectedChart" width="1100" height="260" aria-label="price chart"></canvas>
+        </section>
+
+        <section class="table-section" aria-label="watchlist">
+          <div class="section-title">
+            <h2>Observation Pool</h2>
+            <span id="dataSource">Source: Twelve Data quote + time_series</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th>Price</th>
+                  <th>5D</th>
+                  <th>20D</th>
+                  <th>60D</th>
+                  <th>Rel 20D</th>
+                  <th>Vol 20D</th>
+                  <th>Drawdown</th>
+                  <th>Status</th>
+                  <th>Vol</th>
+                  <th>Relative</th>
+                </tr>
+              </thead>
+              <tbody id="watchlistBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="review-section" aria-label="review queue">
+          <div class="section-title">
+            <h2>Recommended Review</h2>
+            <span>3 to 5 symbols</span>
+          </div>
+          <div id="reviewQueue" class="review-grid"></div>
+        </section>
+      </section>
+
+      <section id="historyView" class="view hidden">
+        <section class="metrics-grid" aria-label="history summary">
+          <div class="metric">
+            <span>Total Reviews</span>
+            <strong id="totalReviews">0</strong>
+          </div>
+          <div class="metric">
+            <span>Resolved</span>
+            <strong id="resolvedPredictions">0</strong>
+          </div>
+          <div class="metric">
+            <span>Accuracy</span>
+            <strong id="predictionAccuracy">--</strong>
+          </div>
+          <div class="metric">
+            <span>Uncertain Rate</span>
+            <strong id="uncertainRate">--</strong>
+          </div>
+        </section>
+
+        <section class="table-section" aria-label="review history">
+          <div class="section-title">
+            <h2>Review History</h2>
+            <div class="history-actions">
+              <button id="exportCsv" class="button secondary" type="button">
+                <i data-lucide="download" aria-hidden="true"></i>
+                CSV
+              </button>
+              <button id="clearReviews" class="button danger" type="button">
+                <i data-lucide="archive-x" aria-hidden="true"></i>
+                Clear
+              </button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Symbol</th>
+                  <th>Tags</th>
+                  <th>Review</th>
+                  <th>5D Expectation</th>
+                  <th>Confidence</th>
+                  <th>Reason</th>
+                  <th>Future Rel</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <template id="reviewCardTemplate">
+      <article class="review-card">
+        <div class="review-card-head">
+          <div>
+            <span class="ticker-chip review-ticker"></span>
+            <p class="review-reason"></p>
+          </div>
+          <strong class="review-price"></strong>
+        </div>
+        <p class="review-explanation"></p>
+        <div class="review-form">
+          <label>
+            Review
+            <select class="user-review">
+              <option>Uncertain</option>
+              <option>Agree</option>
+              <option>Disagree</option>
+            </select>
+          </label>
+          <label>
+            5D Expectation
+            <select class="user-expectation">
+              <option>No Prediction</option>
+              <option>Outperform Benchmark</option>
+              <option>Underperform Benchmark</option>
+              <option>Near Benchmark</option>
+            </select>
+          </label>
+          <label>
+            Confidence
+            <select class="user-confidence">
+              <option>Low</option>
+              <option>Medium</option>
+              <option>High</option>
+            </select>
+          </label>
+          <label>
+            Reason
+            <select class="user-reason">
+              <option>Unclear</option>
+              <option>Trend Continuation</option>
+              <option>Mean Reversion</option>
+              <option>Volatility Signal</option>
+              <option>Sector Strength</option>
+              <option>Market Environment</option>
+            </select>
+          </label>
+          <label class="note-field">
+            Note
+            <input class="user-note" type="text" maxlength="140" placeholder="One sentence" />
+          </label>
+          <button class="button primary save-review" type="button">
+            <i data-lucide="save" aria-hidden="true"></i>
+            Save review
+          </button>
+        </div>
+      </article>
+    </template>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>
