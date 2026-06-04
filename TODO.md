@@ -31,6 +31,28 @@ Last updated: 2026-06-03
   - Push the local `master` branch.
   - GitHub Actions workflow should deploy `docs/` to Pages after the push.
 
+## Commit/Push Update: 2026-06-03
+
+- Added `origin` remote:
+  - `https://github.com/jasonli3947/market-classification-review.git`
+- Created local root commit:
+  - `e40f5d0 Add market classification review site`
+- Files committed:
+  - `.github/workflows/pages.yml`
+  - `TODO.md`
+  - `docs/README.md`
+  - `docs/app.js`
+  - `docs/index.html`
+  - `docs/styles.css`
+  - `tests/static_site_smoke.js`
+- Push attempt blocked by GitHub authentication:
+  - `fatal: could not read Username for 'https://github.com': terminal prompts disabled`
+- To resume after GitHub login/auth is available, run:
+
+```powershell
+git -c safe.directory="C:/Users/byli3/Documents/Marketing Behavior Research" push -u origin master
+```
+
 ## What Has Been Done
 
 - Read the attached Phase 1 plan from `C:\Users\byli3\Downloads\Market Classification Review System.docx`.
