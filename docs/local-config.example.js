@@ -1,0 +1,3 @@
+window.DMCR_LOCAL_CONFIG = {
+  twelveDataApiKey: "PASTE_YOUR_TWELVE_DATA_KEY_HERE",
+};

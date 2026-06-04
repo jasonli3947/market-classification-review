@@ -50,17 +50,24 @@ const quotes = Object.fromEntries(
 
 const records = buildRecords(symbols, quotes, series, "QQQ");
 const recommendations = selectRecommendations(records);
+state.benchmark = "QQQ";
+state.selectedTicker = "NVDA";
+const prioritized = prioritizeSymbols(symbols);
+const chunks = chunkSymbols(prioritized, TWELVE_DATA_FREE_PLAN.symbolsPerBatch);
 
 if (records.length !== 4) throw new Error("Expected four records.");
 if (!records.every((record) => record.system_explanation && Number.isFinite(record.return_20d))) {
   throw new Error("Indicator or explanation generation failed.");
 }
 if (!recommendations.length) throw new Error("Recommendation queue was empty.");
+if (prioritized[0] !== "QQQ" || prioritized[1] !== "NVDA") throw new Error("Symbol prioritization failed.");
+if (chunks.length !== 1 || chunks[0].length !== 4) throw new Error("Free-plan chunking failed.");
 
 console.log(
   JSON.stringify({
     records: records.length,
     recommendations: recommendations.length,
+    chunks: chunks.length,
     firstTicker: records[0].ticker,
     firstTag: records[0].system_status_tag,
   }),

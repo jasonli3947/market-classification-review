@@ -78,6 +78,31 @@ git -c safe.directory="C:/Users/byli3/Documents/Marketing Behavior Research" pus
   - `styles.css` returned HTTP `200`.
 - The older failed GitHub Actions run can be ignored because deployment now uses branch source `master` + `/docs`, not Actions.
 
+## API Key And Free Quota Update: 2026-06-04
+
+- User provided a Twelve Data free API key.
+- Stored it locally in:
+  - `docs/local-config.js`
+- Added `docs/local-config.js` to `.gitignore`.
+- Added a tracked example file:
+  - `docs/local-config.example.js`
+- Updated the app to read API key in this order:
+  - `window.DMCR_LOCAL_CONFIG.twelveDataApiKey`
+  - browser `localStorage`
+  - manual input field
+- Important security note:
+  - `docs/local-config.js` must not be committed or pushed.
+  - The deployed GitHub Pages site will still use browser-local input/storage, not the local file.
+- Updated sync strategy for Twelve Data Basic/free quota:
+  - `/quote` costs 1 credit per symbol.
+  - `/time_series` costs 1 credit per symbol.
+  - Full live + daily-history sync costs about 2 credits per symbol.
+  - Basic/free quota is 8 credits/min, so the app syncs 4 symbols per minute.
+  - The 14-symbol watchlist takes about 4 minute windows to fully load.
+- Verified the provided key locally without printing or committing it:
+  - `SPY` `/quote` returned a close value.
+  - `SPY` `/time_series` returned status `ok`, 90 daily bars, latest bar `2026-06-04`.
+
 ## What Has Been Done
 
 - Read the attached Phase 1 plan from `C:\Users\byli3\Downloads\Market Classification Review System.docx`.

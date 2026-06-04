@@ -15,6 +15,13 @@ const WATCHLIST = [
   "AMD",
 ];
 
+const TWELVE_DATA_FREE_PLAN = {
+  creditsPerMinute: 8,
+  creditsPerSymbol: 2,
+  symbolsPerBatch: 4,
+  batchDelayMs: 61000,
+};
+
 const STORAGE = {
   apiKey: "dmcr.twelvedata.apiKey",
   settings: "dmcr.settings.v1",
@@ -31,6 +38,8 @@ const state = {
   selectedTicker: "SPY",
   asOfDate: null,
   lastSync: null,
+  syncInProgress: false,
+  apiKeySource: "",
 };
 
 const els = {};
@@ -101,13 +110,22 @@ function bindEvents() {
 }
 
 function loadSettings() {
-  state.apiKey = localStorage.getItem(STORAGE.apiKey) || "";
+  const localConfig = window.DMCR_LOCAL_CONFIG || {};
+  state.apiKey = localConfig.twelveDataApiKey || localStorage.getItem(STORAGE.apiKey) || "";
+  state.apiKeySource = localConfig.twelveDataApiKey ? "local config" : state.apiKey ? "browser storage" : "";
   const savedSettings = readJson(STORAGE.settings, {});
   state.benchmark = savedSettings.benchmark || "QQQ";
-  state.refreshInterval = savedSettings.refreshInterval || "0";
+  state.refreshInterval = savedSettings.refreshInterval || "900";
   els.apiKey.value = state.apiKey;
   els.benchmark.value = state.benchmark;
   els.refreshInterval.value = state.refreshInterval;
+  if (state.apiKeySource) {
+    setNotice(
+      "ok",
+      `API key loaded from ${state.apiKeySource}.`,
+      "Free plan mode syncs 4 symbols per minute to stay within 8 credits/min.",
+    );
+  }
   scheduleRefresh();
 }
 
@@ -122,7 +140,7 @@ function saveSettings() {
   state.refreshInterval = els.refreshInterval.value;
   persistSettings();
   scheduleRefresh();
-  setNotice("ok", "设置已保存。", "API key 只保存在当前浏览器。");
+  setNotice("ok", "设置已保存。", "API key 只保存在当前浏览器；本地配置文件不会提交到 Git。");
 }
 
 function persistSettings() {
@@ -143,43 +161,81 @@ function clearApiKey() {
   state.records = [];
   state.recommendations = [];
   renderAll();
-  setNotice("error", "API key 已清除。", "页面已停止请求行情。");
+  setNotice("error", "API key 已从浏览器清除。", "如果本地配置文件仍存在，刷新页面后会再次读取。");
 }
 
 async function syncLiveData() {
-  state.apiKey = els.apiKey.value.trim() || localStorage.getItem(STORAGE.apiKey) || "";
+  if (state.syncInProgress) return;
+  const localConfig = window.DMCR_LOCAL_CONFIG || {};
+  state.apiKey = els.apiKey.value.trim() || localConfig.twelveDataApiKey || localStorage.getItem(STORAGE.apiKey) || "";
   if (!state.apiKey) {
     setNotice("error", "缺少 API key。", "无法获取真实实时股票数据。");
     return;
   }
 
+  state.syncInProgress = true;
   setLoading(true);
-  setNotice("", "正在同步真实行情。", "请求 Twelve Data quote 与 1day time_series。");
+  setNotice(
+    "",
+    "正在同步真实行情。",
+    "免费额度模式：每批 4 只股票，请求 quote + 1day time_series，约 8 credits/min。",
+  );
 
   try {
-    const symbols = unique([...WATCHLIST, state.benchmark]);
-    const [quotes, series] = await Promise.all([fetchQuotes(symbols), fetchTimeSeries(symbols)]);
-    const records = buildRecords(symbols, quotes, series, state.benchmark);
-    if (!records.length) {
-      throw new Error("No valid symbols returned from Twelve Data.");
+    const symbols = prioritizeSymbols(unique([...WATCHLIST, state.benchmark]));
+    const chunks = chunkSymbols(symbols, TWELVE_DATA_FREE_PLAN.symbolsPerBatch);
+    const quotes = {};
+    const series = {};
+
+    for (let index = 0; index < chunks.length; index += 1) {
+      const chunk = chunks[index];
+      setNotice(
+        "",
+        `正在同步第 ${index + 1}/${chunks.length} 批真实行情。`,
+        `${chunk.join(", ")} · 免费额度模式约 ${TWELVE_DATA_FREE_PLAN.creditsPerMinute} credits/min。`,
+      );
+      const [quoteChunk, seriesChunk] = await Promise.all([fetchQuotes(chunk), fetchTimeSeries(chunk)]);
+      Object.assign(quotes, quoteChunk);
+      Object.assign(series, seriesChunk);
+      updateRecordsFromLoadedData(symbols, quotes, series, index < chunks.length - 1);
+      if (index < chunks.length - 1) {
+        await delay(TWELVE_DATA_FREE_PLAN.batchDelayMs);
+      }
     }
 
-    state.records = records.filter((record) => WATCHLIST.includes(record.ticker));
-    state.asOfDate = mostCommonDate(state.records.map((record) => record.asOfDate));
-    state.lastSync = new Date();
-    state.selectedTicker = state.records.some((record) => record.ticker === state.selectedTicker)
-      ? state.selectedTicker
-      : state.records[0].ticker;
-    state.recommendations = selectRecommendations(state.records);
-
     resolveStoredReviews(series);
-    renderAll();
+    updateRecordsFromLoadedData(symbols, quotes, series, false);
     setNotice("ok", "行情已同步。", `最后同步 ${formatDateTime(state.lastSync)}。`);
   } catch (error) {
     console.error(error);
     setNotice("error", "行情同步失败。", error.message || "请检查 API key、额度或网络。");
   } finally {
+    state.syncInProgress = false;
     setLoading(false);
+  }
+}
+
+function updateRecordsFromLoadedData(symbols, quotes, series, partial) {
+  if (!series[state.benchmark] || !quotes[state.benchmark]) return;
+  const loadedSymbols = symbols.filter((symbol) => series[symbol] && quotes[symbol]);
+  const records = buildRecords(unique(loadedSymbols), quotes, series, state.benchmark);
+  if (!records.length) return;
+
+  state.records = records.filter((record) => WATCHLIST.includes(record.ticker));
+  state.asOfDate = mostCommonDate(state.records.map((record) => record.asOfDate));
+  state.lastSync = new Date();
+  state.selectedTicker = state.records.some((record) => record.ticker === state.selectedTicker)
+    ? state.selectedTicker
+    : state.records[0]?.ticker || "SPY";
+  state.recommendations = selectRecommendations(state.records);
+  renderAll();
+
+  if (partial) {
+    setNotice(
+      "",
+      `已加载 ${state.records.length}/${WATCHLIST.length} 只股票。`,
+      "正在等待下一分钟额度窗口继续同步。",
+    );
   }
 }
 
@@ -864,6 +920,22 @@ function minBy(items, key) {
 
 function unique(items) {
   return [...new Set(items)];
+}
+
+function prioritizeSymbols(symbols) {
+  return unique([state.benchmark, state.selectedTicker, ...WATCHLIST, ...symbols]).filter((symbol) => symbols.includes(symbol));
+}
+
+function chunkSymbols(symbols, size) {
+  const chunks = [];
+  for (let index = 0; index < symbols.length; index += size) {
+    chunks.push(symbols.slice(index, index + size));
+  }
+  return chunks;
+}
+
+function delay(ms) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
 function mostCommonDate(dates) {
